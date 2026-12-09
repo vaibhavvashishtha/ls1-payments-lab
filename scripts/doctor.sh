@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Checks your lab machine is ready for LS1: tools, the Claude connection (never values), and the project checks.
+# In the browser lab (LAB_GATEWAY=1, set by the lab itself) it checks the lab gateway instead of OpenRouter.
 cd "$(dirname "$0")/.." || exit 1
 
 fixes=()
@@ -8,6 +9,7 @@ bad()  { printf '  ✗ %s\n' "$1"; fixes+=("$2"); }
 info() { printf '  · %s\n' "$1"; }
 
 echo "LS1 doctor"
+[ "${LAB_GATEWAY:-}" = 1 ] && echo "Environment: browser lab (gateway)"
 echo
 echo "Tools"
 if command -v node >/dev/null 2>&1; then
@@ -33,7 +35,24 @@ fi
 
 echo
 echo "Claude connection (shows only whether it is set up, never the value)"
-if [ "$has_claude" -eq 1 ]; then
+if [ "$has_claude" -eq 1 ] && [ "${LAB_GATEWAY:-}" = 1 ]; then
+  # Browser lab: the workspace comes with the gateway address, your own lab key and the Sonnet model set.
+  if [ -n "${ANTHROPIC_BASE_URL:-}" ]; then ok "lab gateway address set"; else bad "no lab gateway address in this workspace" "Tell your instructor your username; then Stop and Start your workspace"; fi
+  if [ -n "${ANTHROPIC_AUTH_TOKEN:-}" ]; then ok "your lab key is set"; else bad "no lab key in this workspace" "Tell your instructor your username; once they add your key, Stop and Start your workspace"; fi
+  model="${ANTHROPIC_MODEL:-$(node -e 'try{const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(j.model||""))}catch(e){}' "$HOME/.claude/settings.json" 2>/dev/null)}"
+  case "$model" in
+    *sonnet*) ok "Claude Code uses a Sonnet model" ;;
+    *) bad "Claude Code isn't set to a Sonnet model" "Run npm run pin-sonnet" ;;
+  esac
+  if [ -n "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
+    limit=(); command -v timeout >/dev/null 2>&1 && limit=(timeout 90)   # never hang the doctor on a stuck call
+    if reply=$("${limit[@]}" claude -p 'Reply with exactly: hi' 2>/dev/null) && printf '%s' "$reply" | grep -qi hi; then
+      ok "Claude answers through the lab gateway"
+    else
+      bad "Claude didn't answer through the lab gateway" "Run claude -p hi to see the message. If it mentions a budget, today's limit is used up: tell your instructor"
+    fi
+  fi
+elif [ "$has_claude" -eq 1 ]; then
   case "${ANTHROPIC_BASE_URL:-}" in
     *openrouter.ai*)
       ok "Claude Code points at OpenRouter (the lab's pre-connected setup)"
