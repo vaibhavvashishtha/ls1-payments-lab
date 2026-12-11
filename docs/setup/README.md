@@ -74,6 +74,7 @@ You still need Node 22 and the project (`npm ci`). Wherever the lab says `CLAUDE
 
 ### Your own laptop (optional)
 Install Git, Node 22 and Claude Code (`curl -fsSL https://claude.ai/install.sh | bash`, or on Windows `irm https://claude.ai/install.ps1 | iex`), then use the same steps from `git clone` onwards. On your own laptop you log in to Claude normally, so `npm run pin-sonnet` is optional there. On Windows, run the scripts in **Git Bash**.
+Step-by-step guides for Windows, Ubuntu and GitHub Codespaces (including the free GitHub Copilot option): [ainative-setup](https://github.com/vaibhavvashishtha/ainative-setup).
 
 ### Browser lab
 In the browser lab, Claude Code is already connected; `npm run pin-sonnet` and `npm run doctor` still work. There, `doctor` shows `Environment: browser lab (gateway)` and also checks that Claude answers.
